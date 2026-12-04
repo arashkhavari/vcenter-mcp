@@ -53,6 +53,35 @@ VCENTER_VERIFY_TLS = "false"
 Find the absolute uvx path with `which uvx`. This fetches and caches code and dependencies locally. Pin a commit or release when configuring the Git URL for reproducible updates. Keep the Codex configuration private; do not commit real passwords. The project is not yet published on PyPI; a future release requires an available package name.
 
 
+## Connect multiple vCenters
+
+Add a separate MCP server entry in `~/.codex/config.toml` for each vCenter. Give each entry a distinct, descriptive name, and use that same name for its `.env` section. Each entry starts a separate server process with its own connection settings. For example:
+
+```toml
+[mcp_servers.vcenter-production]
+command = "/absolute/path/to/uvx"
+args = ["--from", "git+https://github.com/arashkhavari/vcenter-mcp.git", "vcenter-mcp"]
+
+[mcp_servers.vcenter-production.env]
+VCENTER_HOST = "production-vcenter.example.local"
+VCENTER_USER = "readonly@vsphere.local"
+VCENTER_PASSWORD = "production-password"
+VCENTER_VERIFY_TLS = "false"
+
+[mcp_servers.vcenter-lab]
+command = "/absolute/path/to/uvx"
+args = ["--from", "git+https://github.com/arashkhavari/vcenter-mcp.git", "vcenter-mcp"]
+
+[mcp_servers.vcenter-lab.env]
+VCENTER_HOST = "lab-vcenter.example.local"
+VCENTER_USER = "readonly@vsphere.local"
+VCENTER_PASSWORD = "lab-password"
+VCENTER_VERIFY_TLS = "false"
+```
+
+Replace the sample values locally. Protect the configuration file because it contains passwords. Restart Codex and open a new chat, then name the intended server in your request, for example: “Use `vcenter-lab` to list VMs.” The server name is a local Codex label, not the vCenter hostname or the Python package name.
+
+
 ## Refresh after a GitHub update
 
 `uvx` caches the package. To fetch the latest GitHub version before restarting Codex, run:
