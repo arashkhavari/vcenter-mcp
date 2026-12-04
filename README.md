@@ -2,41 +2,25 @@
 
 A local stdio MCP server that lists and searches vCenter VMs. It only exposes read operations.
 
-## Install
+## Install with uvx
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first, then find the absolute path to `uvx`:
 
 ```sh
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+which uvx
 ```
+
+To download and prepare the package from GitHub before configuring Codex, run:
+
+```sh
+uvx --from git+https://github.com/arashkhavari/vcenter-mcp.git vcenter-mcp </dev/null
+```
+
+`uvx` downloads and caches the package and its dependencies. The input redirection closes the server after startup; Codex launches it again when needed.
 
 ## Configure Codex
 
-Add this server to the Codex MCP server configuration, replacing `/absolute/path` with this directory:
-
-```toml
-[mcp_servers.vcenter-readonly]
-command = "/absolute/path/vcenter-mcp/.venv/bin/python"
-args = ["/absolute/path/vcenter-mcp/server.py"]
-
-[mcp_servers.vcenter-readonly.env]
-VCENTER_HOST = "vcenter.example.local"
-VCENTER_PORT = "443"
-VCENTER_USER = "readonly-user@vsphere.local"
-VCENTER_PASSWORD = "set-the-password-here"
-VCENTER_VERIFY_TLS = "false"
-```
-
-The password is supplied by the local MCP process environment, not stored in source code. Keep the Codex configuration and credentials local and private. Set `VCENTER_VERIFY_TLS` to `true` to validate the vCenter certificate; it defaults to `false` as requested. Prefer enabling validation when a trusted certificate is available.
-
-Restart Codex after saving the configuration. VM tools are `list_vms`, `search_vms(name)`, and `get_vm(name)`.
-
-IP addresses include the primary address reported in the VM summary and addresses reported for guest network interfaces, with duplicates removed. These depend on guest information reported by VMware Tools and may be absent when Tools is unavailable or the guest has not reported its addresses.
-
-Set `VCENTER_HOST` to a hostname or IP address only, without `https://`, a path, or a port. Use `VCENTER_PORT` separately if needed (default: `443`).
-
-## Run with uvx from GitHub
-
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first. After pushing a commit containing `pyproject.toml`, Codex can launch the server directly from GitHub without manually creating a virtual environment:
+Add the following to `~/.codex/config.toml`. Replace the `command` path with the output of `which uvx` and provide your local connection settings:
 
 ```toml
 [mcp_servers.vcenter-readonly]
@@ -45,13 +29,17 @@ args = ["--from", "git+https://github.com/arashkhavari/vcenter-mcp.git", "vcente
 
 [mcp_servers.vcenter-readonly.env]
 VCENTER_HOST = "vcenter.example.local"
+VCENTER_PORT = "443"
 VCENTER_USER = "readonly-user@vsphere.local"
 VCENTER_PASSWORD = "replace-locally"
 VCENTER_VERIFY_TLS = "false"
 ```
 
-Find the absolute uvx path with `which uvx`. This fetches and caches code and dependencies locally. Pin a commit or release when configuring the Git URL for reproducible updates. Keep the Codex configuration private; do not commit real passwords. The project is not yet published on PyPI; a future release requires an available package name.
+Use a hostname or IP address for `VCENTER_HOST`, without `https://`, a path, or a port. Set the port separately; it defaults to `443`. Keep the Codex configuration private: the example stores the password as plain text in that local file. Do not commit credentials.
 
+TLS certificate verification defaults to `false`. Set `VCENTER_VERIFY_TLS` to `true` to validate the vCenter certificate. Prefer validation when a trusted certificate is available.
+
+Restart Codex and open a new chat. VM tools are `list_vms`, `search_vms(name)`, and `get_vm(name)`. Guest IP addresses depend on VMware Tools and may be absent when guest information is unavailable. The project is not yet published on PyPI.
 
 ## Connect multiple vCenters
 
