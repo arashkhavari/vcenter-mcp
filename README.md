@@ -30,7 +30,9 @@ The password is supplied by the local MCP process environment, not stored in sou
 
 Restart Codex after saving the configuration. The tools are `list_vms`, `search_vms(name)`, and `get_vm(name)`.
 
-IP addresses are populated from guest information reported by VMware Tools, so they can be absent when Tools is unavailable or the guest has not reported its address.
+IP addresses include the primary address reported in the VM summary and addresses reported for guest network interfaces, with duplicates removed. These depend on guest information reported by VMware Tools and may be absent when Tools is unavailable or the guest has not reported its addresses.
+
+Set `VCENTER_HOST` to a hostname or IP address only, without `https://`, a path, or a port. Use `VCENTER_PORT` separately if needed (default: `443`).
 
 ## Run with uvx from GitHub
 
@@ -49,3 +51,14 @@ VCENTER_VERIFY_TLS = "false"
 ```
 
 Find the absolute uvx path with `which uvx`. This fetches and caches code and dependencies locally. Pin a commit or release when configuring the Git URL for reproducible updates. Keep the Codex configuration private; do not commit real passwords. Once published to PyPI, replace the args with `["--from", "arash-vcenter-mcp", "vcenter-mcp"]`.
+
+
+## Refresh after a GitHub update
+
+`uvx` caches the package. To fetch the latest GitHub version before restarting Codex, run:
+
+```sh
+uvx --refresh --from git+https://github.com/arashkhavari/vcenter-mcp.git vcenter-mcp
+```
+
+The MCP server waits for a client over standard input; press Ctrl+C to stop it. Restart Codex and start a new chat to load the refreshed server. If the Git URL is pinned to a commit or tag, change the pin to use a newer version.
