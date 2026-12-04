@@ -34,8 +34,8 @@ def _vm_record(vm: vim.VirtualMachine) -> dict[str, Any]:
     ips: list[str] = []
     if guest and guest.ipAddress:
         ips.append(guest.ipAddress)
-    if guest and guest.net:
-        for nic in guest.net:
+    if vm.guest and vm.guest.net:
+        for nic in vm.guest.net:
             for ip in nic.ipAddress or []:
                 if ip not in ips:
                     ips.append(ip)
