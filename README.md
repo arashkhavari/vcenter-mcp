@@ -28,7 +28,7 @@ VCENTER_VERIFY_TLS = "false"
 
 The password is supplied by the local MCP process environment, not stored in source code. Keep the Codex configuration and credentials local and private. Set `VCENTER_VERIFY_TLS` to `true` to validate the vCenter certificate; it defaults to `false` as requested. Prefer enabling validation when a trusted certificate is available.
 
-Restart Codex after saving the configuration. The tools are `list_vms`, `search_vms(name)`, and `get_vm(name)`.
+Restart Codex after saving the configuration. VM tools are `list_vms`, `search_vms(name)`, and `get_vm(name)`.
 
 IP addresses include the primary address reported in the VM summary and addresses reported for guest network interfaces, with duplicates removed. These depend on guest information reported by VMware Tools and may be absent when Tools is unavailable or the guest has not reported its addresses.
 
@@ -91,3 +91,12 @@ uvx --refresh --from git+https://github.com/arashkhavari/vcenter-mcp.git vcenter
 ```
 
 This command refreshes the cached package and closes the server immediately by supplying end-of-file on standard input. The server speaks MCP JSON-RPC over stdio; running it interactively and pressing Enter sends an invalid empty message. Restart Codex and start a new chat to load the refreshed server. If the Git URL is pinned to a commit or tag, change the pin to use a newer version.
+
+
+## Events, alarms and vSAN capacity
+
+- `list_events(hours=24, limit=100, severity="all")` reads recent vCenter events. `severity` accepts `all`, `info`, `warning`, or `error`; `limit` is at most 500 and `hours` at most 8760. Events depend on vCenter retention and the account permissions.
+- `list_alarms(severity="all")` lists currently triggered yellow and red alarms. Use `yellow` or `red` to filter. Historical errors can also be inspected with `list_events(severity="error")`.
+- `list_vsan_datastores()` shows vSAN datastore capacity, free space, used space, uncommitted space and accessibility. Sizes are in bytes and are datastore summary figures, not a physical disk or vSAN health report.
+
+These operations only read information visible to the configured account. An empty result does not prove that no issue exists.

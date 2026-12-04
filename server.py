@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import ssl
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
@@ -94,6 +95,86 @@ def get_vm(name: str) -> dict[str, Any] | None:
         if len(matches) > 1:
             raise ValueError("More than one VM has this name; use search_vms and identify the intended VM")
         return matches[0] if matches else None
+    finally:
+        Disconnect(si)
+
+
+
+@mcp.tool()
+def list_events(hours: int = 24, limit: int = 100, severity: str = "all") -> list[dict[str, Any]]:
+    """List recent vCenter events. severity: all, info, warning, or error; maximum 500 events."""
+    if not 1 <= hours <= 8760 or not 1 <= limit <= 500:
+        raise ValueError("hours must be 1..8760 and limit must be 1..500")
+    if severity not in {"all", "info", "warning", "error"}:
+        raise ValueError("severity must be all, info, warning, or error")
+    si, content = _connect()
+    try:
+        spec = vim.event.EventFilterSpec(
+            time=vim.event.EventFilterSpec.ByTime(beginTime=datetime.now(timezone.utc) - timedelta(hours=hours)),
+            maxCount=limit,
+        )
+        if severity != "all":
+            spec.category = [severity]
+        events = content.eventManager.QueryEvents(filter=spec)
+        return [{
+            "key": event.key, "time": event.createdTime.isoformat(),
+            "type": event.__class__.__name__, "message": event.fullFormattedMessage,
+            "user": event.userName,
+            "entity": {kind: getattr(getattr(event, kind, None), "name", None)
+                       for kind in ("vm", "host", "computeResource", "datacenter", "ds")},
+        } for event in sorted(events, key=lambda event: event.createdTime, reverse=True)]
+    finally:
+        Disconnect(si)
+
+
+@mcp.tool()
+def list_alarms(severity: str = "all") -> list[dict[str, Any]]:
+    """List currently triggered vCenter alarms. severity: all, yellow, or red."""
+    if severity not in {"all", "yellow", "red"}:
+        raise ValueError("severity must be all, yellow, or red")
+    si, content = _connect()
+    try:
+        view = content.viewManager.CreateContainerView(content.rootFolder, [vim.ManagedEntity], True)
+        try:
+            result = []
+            seen = set()
+            for entity in [content.rootFolder, *view.view]:
+                for state in entity.triggeredAlarmState or []:
+                    if state.key in seen or str(state.overallStatus) not in {"red", "yellow"}:
+                        continue
+                    seen.add(state.key)
+                    if severity != "all" and str(state.overallStatus) != severity:
+                        continue
+                    result.append({"name": state.alarm.info.name, "status": str(state.overallStatus),
+                                   "entity": state.entity.name, "entity_id": state.entity._moId,
+                                   "time": state.time.isoformat() if state.time else None,
+                                   "acknowledged": state.acknowledged})
+            return result
+        finally:
+            view.Destroy()
+    finally:
+        Disconnect(si)
+
+
+@mcp.tool()
+def list_vsan_datastores() -> list[dict[str, Any]]:
+    """List vSAN datastore capacity and free space in bytes as reported by vCenter."""
+    si, content = _connect()
+    try:
+        view = content.viewManager.CreateContainerView(content.rootFolder, [vim.Datastore], True)
+        try:
+            result = []
+            for datastore in view.view:
+                summary = datastore.summary
+                if summary.type.lower() != "vsan":
+                    continue
+                result.append({"name": summary.name, "id": datastore._moId,
+                               "capacity_bytes": summary.capacity, "free_bytes": summary.freeSpace,
+                               "used_bytes": summary.capacity - summary.freeSpace,
+                               "uncommitted_bytes": summary.uncommitted, "accessible": summary.accessible})
+            return result
+        finally:
+            view.Destroy()
     finally:
         Disconnect(si)
 
