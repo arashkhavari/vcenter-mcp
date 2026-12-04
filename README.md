@@ -50,7 +50,7 @@ VCENTER_PASSWORD = "replace-locally"
 VCENTER_VERIFY_TLS = "false"
 ```
 
-Find the absolute uvx path with `which uvx`. This fetches and caches code and dependencies locally. Pin a commit or release when configuring the Git URL for reproducible updates. Keep the Codex configuration private; do not commit real passwords. Once published to PyPI, replace the args with `["--from", "arash-vcenter-mcp", "vcenter-mcp"]`.
+Find the absolute uvx path with `which uvx`. This fetches and caches code and dependencies locally. Pin a commit or release when configuring the Git URL for reproducible updates. Keep the Codex configuration private; do not commit real passwords. The project is not yet published on PyPI; a future release requires an available package name.
 
 
 ## Refresh after a GitHub update
@@ -58,7 +58,7 @@ Find the absolute uvx path with `which uvx`. This fetches and caches code and de
 `uvx` caches the package. To fetch the latest GitHub version before restarting Codex, run:
 
 ```sh
-uvx --refresh --from git+https://github.com/arashkhavari/vcenter-mcp.git vcenter-mcp
+uvx --refresh --from git+https://github.com/arashkhavari/vcenter-mcp.git vcenter-mcp </dev/null
 ```
 
-The MCP server waits for a client over standard input; press Ctrl+C to stop it. Restart Codex and start a new chat to load the refreshed server. If the Git URL is pinned to a commit or tag, change the pin to use a newer version.
+This command refreshes the cached package and closes the server immediately by supplying end-of-file on standard input. The server speaks MCP JSON-RPC over stdio; running it interactively and pressing Enter sends an invalid empty message. Restart Codex and start a new chat to load the refreshed server. If the Git URL is pinned to a commit or tag, change the pin to use a newer version.
