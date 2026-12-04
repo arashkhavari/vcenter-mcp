@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arash-vcenter-mcp"
+version = "0.1.0"
+description = "Read-only vCenter inventory MCP server"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["mcp>=1.28,<2", "pyvmomi>=8.0.3"]
+
+[project.scripts]
+vcenter-mcp = "server:main"
+
+[tool.setuptools]
+py-modules = ["server"]

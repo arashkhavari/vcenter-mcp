@@ -98,5 +98,9 @@ def get_vm(name: str) -> dict[str, Any] | None:
         Disconnect(si)
 
 
-if __name__ == "__main__":
+def main() -> None:
     mcp.run()
+
+
+if __name__ == "__main__":
+    main()

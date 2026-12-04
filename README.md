@@ -31,3 +31,21 @@ The password is supplied by the local MCP process environment, not stored in sou
 Restart Codex after saving the configuration. The tools are `list_vms`, `search_vms(name)`, and `get_vm(name)`.
 
 IP addresses are populated from guest information reported by VMware Tools, so they can be absent when Tools is unavailable or the guest has not reported its address.
+
+## Run with uvx from GitHub
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first. After pushing a commit containing `pyproject.toml`, Codex can launch the server directly from GitHub without manually creating a virtual environment:
+
+```toml
+[mcp_servers.vcenter-readonly]
+command = "/absolute/path/to/uvx"
+args = ["--from", "git+https://github.com/arashkhavari/vcenter-mcp.git", "vcenter-mcp"]
+
+[mcp_servers.vcenter-readonly.env]
+VCENTER_HOST = "vcenter.example.local"
+VCENTER_USER = "readonly-user@vsphere.local"
+VCENTER_PASSWORD = "replace-locally"
+VCENTER_VERIFY_TLS = "false"
+```
+
+Find the absolute uvx path with `which uvx`. This fetches and caches code and dependencies locally. Pin a commit or release when configuring the Git URL for reproducible updates. Keep the Codex configuration private; do not commit real passwords. Once published to PyPI, replace the args with `["--from", "arash-vcenter-mcp", "vcenter-mcp"]`.
